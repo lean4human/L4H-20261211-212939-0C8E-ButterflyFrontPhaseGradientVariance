@@ -1,0 +1,109 @@
+{
+  "clauses": [
+    {
+      "boundary_cases": "At the first layer only bit zero varies in a pair. At the final layer only the most significant bit varies.",
+      "clause": "circuit",
+      "conclusion": "The reversed list product applies the layer with the lowest bit first and places the diagonal phase before that layer rotation.",
+      "definitions": "The one-particle RBS block is the matrix of Equation Eight in the ordered occupied-mode basis. Each phase is a circle exponential with the common vacuum scalar factored out.",
+      "dependencies": "The diagonal scalar removal is valid on the fixed particle-number exterior power because the scalar has modulus one.",
+      "hypotheses": "The distinct bit and complementary-bit labels implement the disjoint stride pairs of the power-of-two butterfly.",
+      "nonvacuity": "Each bit layer has one rotation angle per pair and one phase angle per mode, leaving both angle families active.",
+      "quantifiers": "One layer is implemented for every bit and one rotation for every pair label with the other bits fixed.",
+      "scope_and_credit": "Kerenidis specifies the single-pass architecture in Section Three C and gives the RBS matrix in Equation Eight.",
+      "verdict": "matches"
+    },
+    {
+      "boundary_cases": "The half-open upper endpoint matches the paper. The endpoints have zero Lebesgue mass and represent the same circle angle.",
+      "clause": "initialization",
+      "conclusion": "The finite product measure gives independence between distinct rotation angles, distinct phase angles, and the two families.",
+      "definitions": "Each marginal is Lebesgue measure conditioned on the half-open interval from zero to twice pi.",
+      "dependencies": "The construction uses the conditional measure and the finite product measure supplied by Mathlib.",
+      "hypotheses": "The angular interval has positive finite length, making each conditional Lebesgue measure a uniform probability measure.",
+      "nonvacuity": "Every nonempty layer carries a nondegenerate interval of angle choices for each kind of gate.",
+      "quantifiers": "The product measure ranges over the sum of all rotation indices and all layer-mode phase indices.",
+      "scope_and_credit": "Section Four C on page Fifteen prescribes this initialization for the literal butterfly.",
+      "verdict": "matches"
+    },
+    {
+      "boundary_cases": "With one block the sum has exactly the two Fock components of Equation One. All modes after the final block start in vacuum.",
+      "clause": "block-input",
+      "conclusion": "The determinant sum divided by the square root of the number of choices implements the equal-amplitude input and its exterior-power evolution.",
+      "definitions": "The block mode formula selects the first or the last consecutive pair in each group of four. Occupied output sequences are strictly increasing.",
+      "dependencies": "The determinant representation depends on the number-preserving one-particle matrix and the ordered occupation basis.",
+      "hypotheses": "The fit inequality guarantees that every selected mode lies in range. Only the modes of the chosen pairs contribute to each input basis vector.",
+      "nonvacuity": "Every admissible positive block count produces a normalized superposition of distinct basis states with the prescribed even particle count.",
+      "quantifiers": "There are two occupied slots per block and an independent two-element choice for each block in the amplitude sum.",
+      "scope_and_credit": "Equations One and Two of Kerenidis specify the preparation and the determinant expansion for the paired block input.",
+      "verdict": "matches"
+    },
+    {
+      "boundary_cases": "Zero data phases give the unphased Hadamard-spread state. Fixed shifts by full periods leave all occupations unchanged.",
+      "clause": "encoding",
+      "conclusion": "In the evolved matrix the Hadamard acts first, followed by the data phases and then the trainable circuit.",
+      "definitions": "The parity of the sum of bitwise products supplies the Hadamard sign, with square-root normalization by the number of modes.",
+      "dependencies": "The expression uses the Hadamard sign formula and the phase diagonal. The exterior-power lift is implemented in the amplitude definition.",
+      "hypotheses": "The passive lift acts on the fixed particle sector. The data phase matrix is diagonal in the same mode basis.",
+      "nonvacuity": "The Hadamard spreading is defined for every positive mode count of power-of-two size, and each fixed data vector gives a state.",
+      "quantifiers": "The Hadamard matrix has one row and column for every binary mode. The input phases assign one fixed real value to each mode.",
+      "scope_and_credit": "Section Two B gives the explicit normalized matrix, Section Two C gives the data phases, and Equation Fifteen recalls the matrix.",
+      "verdict": "matches"
+    },
+    {
+      "boundary_cases": "Swapping the two selected output modes preserves the sum. At particle count two the selected occupation consists precisely of the two readout modes.",
+      "clause": "occupation-loss",
+      "conclusion": "Summing the squared moduli for both occupied modes is the expectation of their occupation product and hence equals the loss.",
+      "definitions": "The product of occupation operators is the projection onto basis occupations containing both indices. Each such term contributes its squared amplitude.",
+      "dependencies": "This uses the ordered occupation type and determinant-amplitude definition. Complex squared norm gives the Fock outcome probability.",
+      "hypotheses": "The amplitude uses the fixed-particle input and the single-particle matrix for the entire preparation and trainable circuit.",
+      "nonvacuity": "For every admissible particle count there exist occupations containing any two distinct modes, and the conditional sum defines the loss for all angles.",
+      "quantifiers": "The two output modes vary over the whole mode set subject to distinctness in the target proposition.",
+      "scope_and_credit": "The loss and the distinct pair occupation readout are specified in the first sentence of Theorem Nineteen on page Sixteen.",
+      "verdict": "matches"
+    },
+    {
+      "boundary_cases": "The differentiated mode may coincide with an output readout mode. Wrapping a shifted angle across either endpoint preserves the law on the circle.",
+      "clause": "first-phase-derivative",
+      "conclusion": "The derivative therefore agrees with the indicated partial derivative pointwise. Translation of each first-layer circle coordinate preserves the joint uniform law.",
+      "definitions": "The derivative at zero changes the chosen data phase, which adds the same diagonal phase as shifting that mode in the first trainable phase layer.",
+      "dependencies": "The identification uses commuting diagonal phases, the phase periodicity of the loss, and translation invariance of the uniform circle law.",
+      "hypotheses": "The data phase diagonal and first trainable phase diagonal are adjacent in the product. The projected loss is invariant under the vacuum scalar.",
+      "nonvacuity": "Any fixed data phase vector is allowable and the derivative is of a smooth loss built from a finite matrix product.",
+      "quantifiers": "A real shift is varied at one mode while every other phase and rotation parameter is held fixed. The mode may be any mode of the first layer.",
+      "scope_and_credit": "Theorem Nineteen specifies each front phase parameter. The definition of the data phase layer comes from Section Two C.",
+      "verdict": "matches"
+    },
+    {
+      "boundary_cases": "The threshold comparison and filling inequality include their endpoints. The witness filling bound can be decreased to one quarter, ensuring block fit.",
+      "clause": "uniform-quantifiers",
+      "conclusion": "The implication hypotheses restrict the domain of a uniform asymptotic claim, with both required bounds using the same comparison constants throughout.",
+      "definitions": "The level count gives the power-of-two dimension. A positive natural block count gives twice that count as the number of particles.",
+      "dependencies": "The Lean proof of fit serves to index the input modes. Its mathematical content follows from the filling restriction and positive even particle count.",
+      "hypotheses": "The size is at least the threshold and the particle count is between two and the filling fraction times the size. The output pair is distinct.",
+      "nonvacuity": "Unbounded powers of two give sizes beyond any fixed threshold, and a positive filling bound admits one block for all sufficiently large sizes.",
+      "quantifiers": "One positive filling fraction, one natural threshold, and one pair of positive comparison constants serve all dimensions, counts, data phases, readout pairs, and front phase modes.",
+      "scope_and_credit": "Theorem Nineteen supplies the range and the universal data and parameter conditions. The concluding paragraph poses the rate without a design assumption.",
+      "verdict": "matches"
+    },
+    {
+      "boundary_cases": "For the smallest particle count the scaling factor is eight divided by the fifth power of the mode count. The scale is positive at every admissible dimension.",
+      "clause": "two-sided-variance",
+      "conclusion": "The lower inequality bounds the variance from below and the upper inequality bounds it from above. The denominator is the fifth power of the mode count.",
+      "definitions": "The variance is the integral of the squared deviation from the gradient mean under the same full initialization probability measure.",
+      "dependencies": "The variance formula uses the derivative definition, the probability measure, and standard real integration. Equation Forty is a conditional source comparison.",
+      "hypotheses": "The input encoding, native single-pass ensemble, distinct output pair and first layer differentiation are exactly those used in the preceding clauses.",
+      "nonvacuity": "For each admissible dimension, count and pair the squared deviation is integrated over a nonempty ensemble, and a zero variance would violate the positive lower bound.",
+      "quantifiers": "The variance bounds use one positive lower constant and one positive upper constant for all instances admitted by the universal quantifiers.",
+      "scope_and_credit": "Equation Thirty-Seven and the end of Section Eight give the sharp rate as the author’s open question for the literal butterfly.",
+      "verdict": "matches"
+    }
+  ],
+  "disposition": "supported",
+  "omitted_source_clauses": [],
+  "proposal_digest": "602a1244ce6b71509c701d342cbad44060e07a6cc39c1a251fee504fc7a87429",
+  "repository": "lean4human/L4H-20261211-212939-0C8E-ButterflyFrontPhaseGradientVariance",
+  "reviewer_operation": "site-review-hUUh7b3S60A9YepX7H8Qe2fK1c5zG7hGLJgzTqdja_A",
+  "schema": "mathesis.paper-target-audit.v1",
+  "source_completeness_argument": "The final paragraph of Section Eight explicitly leaves the sharp butterfly rate open. Theorem Nineteen and Equation Thirty-Seven fix the front phase, pair occupation readout and small filling regime for the literal ensemble. Equations One and Two, Five and Six, Eight, and Thirteen through Fifteen supply the input and circuit conventions, and Section Four C fixes the angle law. The eight clauses account for the state, loss, derivative, initialization, quantifiers and both inequalities. The frozen proposition expresses the rate directly, and the relative design assumption is documented as a premise of the published conditional argument.",
+  "source_digest": "085483ce1d2a82600e9a1b7cf119beb9820a76a5b6f6727bdb069abd94d18bff",
+  "target_id": "proposition"
+}

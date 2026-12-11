@@ -24,6 +24,30 @@
           "value": "判定对数深度蝶形电路在自身初始化分布下，原文定义的两体占据读出和首层相位导数是否具有一致的尖锐方差阶。"
         }
       },
+      "review": {
+        "boundary_cases": "The minimum particle count is two. Distinct readout modes may include the differentiated phase mode. Shrinking the positive filling fraction to at most one quarter preserves the existence question and supplies enough modes for the four-mode blocks.",
+        "correspondence": {
+          "conclusion": "There are positive lower and upper constants, uniform over the inputs and readouts, for the gradient variance at the scale of the cube of the particle count divided by the fifth power of the mode count.",
+          "correspondence": "Data and first trainable phase gates are adjacent diagonal factors. Moving a shift between the factors preserves the loss, and fixed phase offsets preserve the uniform first-layer angle law on each circle. This identifies the Lean variance with the source variance.",
+          "definitions": "Equations One and Two specify the paired block input and its determinant amplitudes. Sections Two and Three specify Hadamard spreading, data phases, and each phase-then-RBS layer. The Lean definitions assemble these in the single-particle sector and use exterior-power amplitudes for occupations.",
+          "hypotheses": "There are a power of two modes and a positive even particle count in the small filling regime. The readout pair is distinct and every rotation and phase angle is sampled independently from the same uniform angular law.",
+          "reviewer": "site-review-hUUh7b3S60A9YepX7H8Qe2fK1c5zG7hGLJgzTqdja_A",
+          "scope": "The proposition expresses the unconditional front phase question for one native-initialized pass. The interior parameter question and the completely positive moment comparison have distinct statements in the same paper.",
+          "source_statement": "The closing paragraph of Section Eight on page Thirty-Three poses the sharp trainability rate. Theorem Nineteen and Equation Thirty-Seven on page Sixteen specify its literal single-pass front phase instance."
+        },
+        "dependencies": "The frozen target imports Mathlib for finite indexing, determinants, circle phases, differentiation, and integration. Its probability law is the finite product of normalized restrictions of Lebesgue measure. The relative design conjecture appears in the source history as a sufficient hypothesis for Theorem Nineteen.",
+        "domains": "Bit vectors index the power of two modes. Positive block counts index the even particle numbers. Angles and data phase shifts are real, and an increasing list of occupied modes gives an ordered fermionic basis vector.",
+        "evidence": {
+          "audit_sha256": "aebc2f7d8dbdeb551336dd236acc3ca5c712c7a1d83901f1468aec623745141d",
+          "owner_pull_request": 1,
+          "proposal_sha256": "602a1244ce6b71509c701d342cbad44060e07a6cc39c1a251fee504fc7a87429"
+        },
+        "nonvacuity": "At every sufficiently large power of two the regime includes one block and distinct output modes. The scaling factor and both comparison constants are positive, so a uniform lower bound has mathematical content.",
+        "preparer": "site-publication-98d791c5d6f370b64a3ed3d368e7a1900c357c04",
+        "reviewer": "site-review-hUUh7b3S60A9YepX7H8Qe2fK1c5zG7hGLJgzTqdja_A",
+        "source_sha256": "085483ce1d2a82600e9a1b7cf119beb9820a76a5b6f6727bdb069abd94d18bff",
+        "target_digest": "edd2234a1baff84fa51d51d755b7d5336330b5df9522e93a5136ab348c2e6e5b"
+      },
       "source": {
         "authors": [
           "Iordanis Kerenidis"
@@ -34,7 +58,7 @@
         "revision": "98d791c5d6f370b64a3ed3d368e7a1900c357c04",
         "sha256": "085483ce1d2a82600e9a1b7cf119beb9820a76a5b6f6727bdb069abd94d18bff"
       },
-      "state": "preparing",
+      "state": "ready",
       "target_digest": "edd2234a1baff84fa51d51d755b7d5336330b5df9522e93a5136ab348c2e6e5b"
     }
   }

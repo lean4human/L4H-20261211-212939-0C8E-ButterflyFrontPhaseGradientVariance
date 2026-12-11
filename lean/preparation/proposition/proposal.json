@@ -1,0 +1,117 @@
+{
+  "clauses": [
+    {
+      "excerpt": "For each layer $\\ell=1,\\ldots,K$ of $U_B$, apply an $R_z$ phase gate at every mode, then an RBS rotation on every disjoint pair whose binary mode labels differ only in bit $\\ell-1$. Use the RBS convention of the source.",
+      "id": "circuit",
+      "lean_fragment": "noncomputable def butterflyRotation {levels : ℕ}\n    (angles : ButterflyAngles levels) (level : Fin levels) :\n    Matrix (ButterflyMode levels) (ButterflyMode levels) ℂ := by\n  classical\n  exact fun row col =>\n    if ∀ bit : Fin levels, bit ≠ level → row bit = col bit then\n      let angle := angles (Sum.inl ⟨level, fun bit => col bit.1⟩)\n      if row level = col level then (Real.cos angle : ℂ)\n      else if row level = 0 then -(Real.sin angle : ℂ) else (Real.sin angle : ℂ)\n    else 0\n\n/-- The one-particle phase matrix with the common vacuum scalar removed. -/\nnoncomputable def butterflyDiagonal {levels : ℕ} (phase : ButterflyMode levels → ℝ) :\n    Matrix (ButterflyMode levels) (ButterflyMode levels) ℂ :=\n  Matrix.diagonal fun mode => (Circle.exp (-phase mode) : ℂ)\n\nnoncomputable def butterflyCircuit {levels : ℕ} (angles : ButterflyAngles levels) :\n    Matrix (ButterflyMode levels) (ButterflyMode levels) ℂ :=\n  ((List.finRange levels).reverse.map fun level =>\n    butterflyRotation angles level * butterflyDiagonal (fun mode => angles (Sum.inr (level, mode)))).prod",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "Initialize every trainable rotation angle and phase angle independently and uniformly on $[0,2\\pi)$.",
+      "id": "initialization",
+      "lean_fragment": "noncomputable def butterflyInitialization (levels : ℕ) : Measure (ButterflyAngles levels) :=\n  Measure.pi fun _ => ProbabilityTheory.cond volume (Ico 0 (2 * Real.pi))",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "There are $n=2^K$ fermionic modes numbered from zero. In each of the first $k/2$ consecutive four-mode blocks, the input is $(\\lvert1100\\rangle+\\lvert0011\\rangle)/\\sqrt{2}$. The other $n-2k$ modes start in vacuum.",
+      "id": "block-input",
+      "lean_fragment": "def butterflyBlockMode {levels blocks : ℕ} (fit : 4 * blocks ≤ 2 ^ levels)\n    (choices : Fin blocks → Fin 2) (slot : Fin (2 * blocks)) : Fin (2 ^ levels) := by\n  have slotLt : slot.val < 2 * blocks := slot.isLt\n  have blockLt : slot.val / 2 < blocks := by omega\n  let choice := choices ⟨slot.val / 2, blockLt⟩\n  have choiceLt : choice.val < 2 := choice.isLt\n  exact ⟨4 * (slot.val / 2) + 2 * choice.val + slot.val % 2, by omega⟩\n\nabbrev ButterflyOccupation (levels blocks : ℕ) :=\n  {modes : Fin (2 * blocks) → Fin (2 ^ levels) // StrictMono modes}\n\n/-- The amplitude in the ordered exterior-power basis from the block product. -/\nnoncomputable def butterflyAmplitude {levels blocks : ℕ} (fit : 4 * blocks ≤ 2 ^ levels)\n    (evolved : Matrix (ButterflyMode levels) (ButterflyMode levels) ℂ)\n    (occupation : ButterflyOccupation levels blocks) : ℂ :=\n  (∑ choices : Fin blocks → Fin 2,\n    let inputMode : Fin (2 * blocks) → ButterflyMode levels := fun col =>\n      finFunctionFinEquiv.symm (butterflyBlockMode fit choices col)\n    let outputMode : Fin (2 * blocks) → ButterflyMode levels := fun row =>\n      finFunctionFinEquiv.symm (occupation.1 row)\n    Matrix.det (fun row col => evolved (outputMode row) (inputMode col))) /\n    (Real.sqrt ((2 : ℝ) ^ blocks) : ℂ)",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "Apply the passive fermionic lift of the normalized Walsh–Hadamard matrix, then the data phase gates $R_z(\\phi_i(x))$ of the encoding to obtain $\\lvert\\psi(x)\\rangle$.",
+      "id": "encoding",
+      "lean_fragment": "noncomputable def butterflyHadamard (levels : ℕ) :\n    Matrix (ButterflyMode levels) (ButterflyMode levels) ℂ :=\n  fun row col =>\n    (-1 : ℂ) ^ (∑ bit : Fin levels, (row bit).val * (col bit).val) /\n      (Real.sqrt ((2 : ℝ) ^ levels) : ℂ)",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "For distinct output modes $i,j$, use the two-body occupation readout $\\hat n_i\\hat n_j$ and the loss\n$$\nL(\\theta,\\phi;x)=\\langle\\psi(x)\\mid U_B(\\theta,\\phi)^\\dagger \\hat n_i\\hat n_j U_B(\\theta,\\phi)\\mid\\psi(x)\\rangle.\n$$",
+      "id": "occupation-loss",
+      "lean_fragment": "noncomputable def butterflyLoss {levels blocks : ℕ} (fit : 4 * blocks ≤ 2 ^ levels)\n    (evolved : Matrix (ButterflyMode levels) (ButterflyMode levels) ℂ)\n    (i j : ButterflyMode levels) : ℝ := by\n  classical\n  exact ∑ occupation : ButterflyOccupation levels blocks,\n    if finFunctionFinEquiv i ∈ Set.range occupation.1 ∧\n        finFunctionFinEquiv j ∈ Set.range occupation.1 then\n      Complex.normSq (butterflyAmplitude fit evolved occupation)\n    else 0",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "Let $\\phi_{1,r}$ be the phase parameter at mode $r$ in the first trainable phase layer, and let the variance be over the full initialization.",
+      "id": "first-phase-derivative",
+      "lean_fragment": "noncomputable def butterflyFrontGradient {levels blocks : ℕ} (fit : 4 * blocks ≤ 2 ^ levels)\n    (angles : ButterflyAngles levels) (dataPhase : ButterflyMode levels → ℝ)\n    (i j phaseMode : ButterflyMode levels) : ℝ :=\n  deriv (fun shift : ℝ =>\n    let shiftedPhase := fun mode => dataPhase mode + (if mode = phaseMode then shift else 0)\n    let evolved := butterflyCircuit angles * butterflyDiagonal shiftedPhase * butterflyHadamard levels\n    butterflyLoss fit evolved i j) 0",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "Does there exist a filling bound $\\gamma>0$, a threshold $N_0$, and constants $c,C>0$ such that for every $n=2^K\\ge N_0$, every admissible even $k$ with $2\\le k\\le\\gamma n$, every data input $x$, every distinct pair $i,j$, and every $r$,",
+      "id": "uniform-quantifiers",
+      "lean_fragment": "def wishpool_target_prop : Prop :=\n  ∃ (gamma lower upper : ℝ) (threshold : ℕ), 0 < gamma ∧ gamma ≤ 1 / 4 ∧\n    0 < lower ∧ 0 < upper ∧\n    ∀ (levels : ℕ), threshold ≤ 2 ^ levels →\n      ∀ (blocks : ℕ) (fit : 4 * blocks ≤ 2 ^ levels), 0 < blocks →\n        2 * (blocks : ℝ) ≤ gamma * 2 ^ levels →\n        ∀ (dataPhase : ButterflyMode levels → ℝ) (i j phaseMode : ButterflyMode levels),\n          i ≠ j →",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "$$\nc\\,\\frac{k^3}{n^5}\\ \\le\\ \\operatorname{Var}\\!\\left[\\frac{\\partial L}{\\partial\\phi_{1,r}}\\right]\\ \\le\\ C\\,\\frac{k^3}{n^5}\\,?\n$$",
+      "id": "two-sided-variance",
+      "lean_fragment": "noncomputable def butterflyFrontVariance {levels blocks : ℕ} (fit : 4 * blocks ≤ 2 ^ levels)\n    (dataPhase : ButterflyMode levels → ℝ) (i j phaseMode : ButterflyMode levels) : ℝ :=\n  let gradient := fun angles => butterflyFrontGradient fit angles dataPhase i j phaseMode\n  let mean := ∫ angles, gradient angles ∂(butterflyInitialization levels)\n  ∫ angles, (gradient angles - mean) ^ 2 ∂(butterflyInitialization levels)\n\ndef wishpool_target_prop : Prop :=\n  ∃ (gamma lower upper : ℝ) (threshold : ℕ), 0 < gamma ∧ gamma ≤ 1 / 4 ∧\n    0 < lower ∧ 0 < upper ∧\n    ∀ (levels : ℕ), threshold ≤ 2 ^ levels →\n      ∀ (blocks : ℕ) (fit : 4 * blocks ≤ 2 ^ levels), 0 < blocks →\n        2 * (blocks : ℝ) ≤ gamma * 2 ^ levels →\n        ∀ (dataPhase : ButterflyMode levels → ℝ) (i j phaseMode : ButterflyMode levels),\n          i ≠ j →\n          let scale : ℝ := (2 * (blocks : ℝ)) ^ 3 / (2 : ℝ) ^ (5 * levels)\n          lower * scale ≤ butterflyFrontVariance fit dataPhase i j phaseMode ∧\n          butterflyFrontVariance fit dataPhase i j phaseMode ≤ upper * scale",
+      "source": "README.md"
+    }
+  ],
+  "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+  },
+  "kind": "open-question",
+  "producer_operation": "site-publication-98d791c5d6f370b64a3ed3d368e7a1900c357c04",
+  "reading": {
+    "en": {
+      "contribution": "The Lean target registers the precise front phase question for every distinct output pair and every first layer phase mode. The proposed scale is the cube of the particle count divided by the fifth power of the mode count.",
+      "credit": "Iordanis Kerenidis posed the sharp trainability question in the conclusion of the second version of the preprint. His Theorem Nineteen gives the rate for the actual butterfly under Conjecture Twenty and identifies a weaker moment estimate sufficient for that argument.",
+      "motivation": "Kerenidis asks whether one pass of the unitary butterfly attains the sharp gradient variance rate for pair occupation measurements under its own angle initialization.",
+      "statement": "Consider the literal single-pass unitary butterfly $U_B$ initialized with independent uniform angles. For distinct output modes $i,j$, use the two-body occupation readout $\\hat n_i\\hat n_j$ and the loss\n$$\nL(\\theta,\\phi;x)=\\langle\\psi(x)\\mid U_B(\\theta,\\phi)^\\dagger \\hat n_i\\hat n_j U_B(\\theta,\\phi)\\mid\\psi(x)\\rangle.\n$$\nLet $\\phi_{1,r}$ be the phase parameter at mode $r$ in the first trainable phase layer, and let the variance be over the full initialization. Does there exist a filling bound $\\gamma>0$, a threshold $N_0$, and constants $c,C>0$ such that for every $n=2^K\\ge N_0$, every admissible even $k$ with $2\\le k\\le\\gamma n$, every data input $x$, every distinct pair $i,j$, and every $r$,\n$$\nc\\,\\frac{k^3}{n^5}\\ \\le\\ \\operatorname{Var}\\!\\left[\\frac{\\partial L}{\\partial\\phi_{1,r}}\\right]\\ \\le\\ C\\,\\frac{k^3}{n^5}\\,?\n$$",
+      "title": "Sharp gradient variance for a single pass of the unitary butterfly"
+    },
+    "zh": {
+      "contribution": "形式化目标精确登记首层相位问题，涵盖每对不同输出模式和首层每个相位模式。所问的方差尺度为粒子数的三次方除以模式数的五次方。",
+      "credit": "伊奥尔达尼斯·凯雷尼迪斯在预印本第二版的结语提出尖锐训练率问题。他的定理十九在猜想二十的条件下给出实际蝶形电路的该方差阶，随后的讨论指出足以支持论证的较弱矩估计。",
+      "motivation": "凯雷尼迪斯提出的问题是，单遍酉蝶形电路在原文的角度初始化下，两体占据读出的梯度方差是否达到尖锐阶。",
+      "statement": "考虑按原文独立均匀初始化的单遍酉蝶形电路 $U_B$。对不同的输出模式 $i,j$，使用两体占据读出 $\\hat n_i\\hat n_j$，损失为\n$$\nL(\\theta,\\phi;x)=\\langle\\psi(x)\\mid U_B(\\theta,\\phi)^\\dagger \\hat n_i\\hat n_j U_B(\\theta,\\phi)\\mid\\psi(x)\\rangle.\n$$\n令 $\\phi_{1,r}$ 为首个可训练相位层在模式 $r$ 上的相位参数，方差取遍整个初始化分布。是否存在填充比例上限 $\\gamma>0$、阈值 $N_0$ 以及常数 $c,C>0$，使得对每个 $n=2^K\\ge N_0$、每个满足 $2\\le k\\le\\gamma n$ 的可制备偶数粒子数 $k$、每个数据输入 $x$、每对不同的 $i,j$ 和每个 $r$，都有\n$$\nc\\,\\frac{k^3}{n^5}\\ \\le\\ \\operatorname{Var}\\!\\left[\\frac{\\partial L}{\\partial\\phi_{1,r}}\\right]\\ \\le\\ C\\,\\frac{k^3}{n^5}\\,?\n$$",
+      "title": "单遍酉蝶形电路的尖锐梯度方差阶"
+    }
+  },
+  "repository": "lean4human/L4H-20261211-212939-0C8E-ButterflyFrontPhaseGradientVariance",
+  "review_scope": {
+    "boundary_cases": "The minimum particle count is two. Distinct readout modes may include the differentiated phase mode. Shrinking the positive filling fraction to at most one quarter preserves the existence question and supplies enough modes for the four-mode blocks.",
+    "correspondence": {
+      "conclusion": "There are positive lower and upper constants, uniform over the inputs and readouts, for the gradient variance at the scale of the cube of the particle count divided by the fifth power of the mode count.",
+      "correspondence": "Data and first trainable phase gates are adjacent diagonal factors. Moving a shift between the factors preserves the loss, and fixed phase offsets preserve the uniform first-layer angle law on each circle. This identifies the Lean variance with the source variance.",
+      "definitions": "Equations One and Two specify the paired block input and its determinant amplitudes. Sections Two and Three specify Hadamard spreading, data phases, and each phase-then-RBS layer. The Lean definitions assemble these in the single-particle sector and use exterior-power amplitudes for occupations.",
+      "hypotheses": "There are a power of two modes and a positive even particle count in the small filling regime. The readout pair is distinct and every rotation and phase angle is sampled independently from the same uniform angular law.",
+      "reviewer": "site-review-hUUh7b3S60A9YepX7H8Qe2fK1c5zG7hGLJgzTqdja_A",
+      "scope": "The proposition expresses the unconditional front phase question for one native-initialized pass. The interior parameter question and the completely positive moment comparison have distinct statements in the same paper.",
+      "source_statement": "The closing paragraph of Section Eight on page Thirty-Three poses the sharp trainability rate. Theorem Nineteen and Equation Thirty-Seven on page Sixteen specify its literal single-pass front phase instance."
+    },
+    "dependencies": "The frozen target imports Mathlib for finite indexing, determinants, circle phases, differentiation, and integration. Its probability law is the finite product of normalized restrictions of Lebesgue measure. The relative design conjecture appears in the source history as a sufficient hypothesis for Theorem Nineteen.",
+    "domains": "Bit vectors index the power of two modes. Positive block counts index the even particle numbers. Angles and data phase shifts are real, and an increasing list of occupied modes gives an ordered fermionic basis vector.",
+    "nonvacuity": "At every sufficiently large power of two the regime includes one block and distinct output modes. The scaling factor and both comparison constants are positive, so a uniform lower bound has mathematical content.",
+    "preparer": "site-publication-98d791c5d6f370b64a3ed3d368e7a1900c357c04",
+    "reviewer": "site-review-hUUh7b3S60A9YepX7H8Qe2fK1c5zG7hGLJgzTqdja_A",
+    "source_sha256": "085483ce1d2a82600e9a1b7cf119beb9820a76a5b6f6727bdb069abd94d18bff",
+    "target_digest": "edd2234a1baff84fa51d51d755b7d5336330b5df9522e93a5136ab348c2e6e5b"
+  },
+  "schema": "mathesis.paper-target-proposal.v1",
+  "source": {
+    "authors": [
+      "Iordanis Kerenidis"
+    ],
+    "locator": "Section Eight, concluding paragraph on page Thirty-Three. Section Four, subsection C, Theorem Nineteen and Equation Thirty-Seven on page Sixteen, and the discussion preceding Claim One on page Seventeen.",
+    "path": "README.md",
+    "prior_credit": "Iordanis Kerenidis posed the sharp trainability rate in the concluding paragraph. Theorem Nineteen derives that rate for the literal butterfly under the relative design conjecture, and the discussion on the next page identifies a weaker scalar moment estimate that would suffice.",
+    "revision": "98d791c5d6f370b64a3ed3d368e7a1900c357c04",
+    "sha256": "085483ce1d2a82600e9a1b7cf119beb9820a76a5b6f6727bdb069abd94d18bff"
+  },
+  "source_digest": "085483ce1d2a82600e9a1b7cf119beb9820a76a5b6f6727bdb069abd94d18bff",
+  "sources": {
+    "README.md": {
+      "sha256": "085483ce1d2a82600e9a1b7cf119beb9820a76a5b6f6727bdb069abd94d18bff"
+    }
+  },
+  "target": {
+    "lean": "import Mathlib\n\nopen Matrix MeasureTheory Set\nopen scoped BigOperators\n\nabbrev ButterflyMode (levels : ℕ) := Fin levels → Fin 2\n\nabbrev ButterflyPairLabel {levels : ℕ} (level : Fin levels) :=\n  {bit : Fin levels // bit ≠ level} → Fin 2\n\nabbrev ButterflyAngleIndex (levels : ℕ) :=\n  (Σ level : Fin levels, ButterflyPairLabel level) ⊕ (Fin levels × ButterflyMode levels)\n\nabbrev ButterflyAngles (levels : ℕ) := ButterflyAngleIndex levels → ℝ\n\n/-- Bit zero is the first stride. Each pair uses its own angle. -/\nnoncomputable def butterflyRotation {levels : ℕ}\n    (angles : ButterflyAngles levels) (level : Fin levels) :\n    Matrix (ButterflyMode levels) (ButterflyMode levels) ℂ := by\n  classical\n  exact fun row col =>\n    if ∀ bit : Fin levels, bit ≠ level → row bit = col bit then\n      let angle := angles (Sum.inl ⟨level, fun bit => col bit.1⟩)\n      if row level = col level then (Real.cos angle : ℂ)\n      else if row level = 0 then -(Real.sin angle : ℂ) else (Real.sin angle : ℂ)\n    else 0\n\n/-- The one-particle phase matrix with the common vacuum scalar removed. -/\nnoncomputable def butterflyDiagonal {levels : ℕ} (phase : ButterflyMode levels → ℝ) :\n    Matrix (ButterflyMode levels) (ButterflyMode levels) ℂ :=\n  Matrix.diagonal fun mode => (Circle.exp (-phase mode) : ℂ)\n\nnoncomputable def butterflyCircuit {levels : ℕ} (angles : ButterflyAngles levels) :\n    Matrix (ButterflyMode levels) (ButterflyMode levels) ℂ :=\n  ((List.finRange levels).reverse.map fun level =>\n    butterflyRotation angles level * butterflyDiagonal (fun mode => angles (Sum.inr (level, mode)))).prod\n\nnoncomputable def butterflyInitialization (levels : ℕ) : Measure (ButterflyAngles levels) :=\n  Measure.pi fun _ => ProbabilityTheory.cond volume (Ico 0 (2 * Real.pi))\n\nnoncomputable def butterflyHadamard (levels : ℕ) :\n    Matrix (ButterflyMode levels) (ButterflyMode levels) ℂ :=\n  fun row col =>\n    (-1 : ℂ) ^ (∑ bit : Fin levels, (row bit).val * (col bit).val) /\n      (Real.sqrt ((2 : ℝ) ^ levels) : ℂ)\n\n/-- Each choice uses either the first or the last two modes of its four-mode block. -/\ndef butterflyBlockMode {levels blocks : ℕ} (fit : 4 * blocks ≤ 2 ^ levels)\n    (choices : Fin blocks → Fin 2) (slot : Fin (2 * blocks)) : Fin (2 ^ levels) := by\n  have slotLt : slot.val < 2 * blocks := slot.isLt\n  have blockLt : slot.val / 2 < blocks := by omega\n  let choice := choices ⟨slot.val / 2, blockLt⟩\n  have choiceLt : choice.val < 2 := choice.isLt\n  exact ⟨4 * (slot.val / 2) + 2 * choice.val + slot.val % 2, by omega⟩\n\nabbrev ButterflyOccupation (levels blocks : ℕ) :=\n  {modes : Fin (2 * blocks) → Fin (2 ^ levels) // StrictMono modes}\n\n/-- The amplitude in the ordered exterior-power basis from the block product. -/\nnoncomputable def butterflyAmplitude {levels blocks : ℕ} (fit : 4 * blocks ≤ 2 ^ levels)\n    (evolved : Matrix (ButterflyMode levels) (ButterflyMode levels) ℂ)\n    (occupation : ButterflyOccupation levels blocks) : ℂ :=\n  (∑ choices : Fin blocks → Fin 2,\n    let inputMode : Fin (2 * blocks) → ButterflyMode levels := fun col =>\n      finFunctionFinEquiv.symm (butterflyBlockMode fit choices col)\n    let outputMode : Fin (2 * blocks) → ButterflyMode levels := fun row =>\n      finFunctionFinEquiv.symm (occupation.1 row)\n    Matrix.det (fun row col => evolved (outputMode row) (inputMode col))) /\n    (Real.sqrt ((2 : ℝ) ^ blocks) : ℂ)\n\nnoncomputable def butterflyLoss {levels blocks : ℕ} (fit : 4 * blocks ≤ 2 ^ levels)\n    (evolved : Matrix (ButterflyMode levels) (ButterflyMode levels) ℂ)\n    (i j : ButterflyMode levels) : ℝ := by\n  classical\n  exact ∑ occupation : ButterflyOccupation levels blocks,\n    if finFunctionFinEquiv i ∈ Set.range occupation.1 ∧\n        finFunctionFinEquiv j ∈ Set.range occupation.1 then\n      Complex.normSq (butterflyAmplitude fit evolved occupation)\n    else 0\n\n/-- Shifting the first trainable phase is equivalent to shifting the corresponding\n    data phase by the same amount, since their diagonal matrices are adjacent. -/\nnoncomputable def butterflyFrontGradient {levels blocks : ℕ} (fit : 4 * blocks ≤ 2 ^ levels)\n    (angles : ButterflyAngles levels) (dataPhase : ButterflyMode levels → ℝ)\n    (i j phaseMode : ButterflyMode levels) : ℝ :=\n  deriv (fun shift : ℝ =>\n    let shiftedPhase := fun mode => dataPhase mode + (if mode = phaseMode then shift else 0)\n    let evolved := butterflyCircuit angles * butterflyDiagonal shiftedPhase * butterflyHadamard levels\n    butterflyLoss fit evolved i j) 0\n\nnoncomputable def butterflyFrontVariance {levels blocks : ℕ} (fit : 4 * blocks ≤ 2 ^ levels)\n    (dataPhase : ButterflyMode levels → ℝ) (i j phaseMode : ButterflyMode levels) : ℝ :=\n  let gradient := fun angles => butterflyFrontGradient fit angles dataPhase i j phaseMode\n  let mean := ∫ angles, gradient angles ∂(butterflyInitialization levels)\n  ∫ angles, (gradient angles - mean) ^ 2 ∂(butterflyInitialization levels)\n\ndef wishpool_target_prop : Prop :=\n  ∃ (gamma lower upper : ℝ) (threshold : ℕ), 0 < gamma ∧ gamma ≤ 1 / 4 ∧\n    0 < lower ∧ 0 < upper ∧\n    ∀ (levels : ℕ), threshold ≤ 2 ^ levels →\n      ∀ (blocks : ℕ) (fit : 4 * blocks ≤ 2 ^ levels), 0 < blocks →\n        2 * (blocks : ℝ) ≤ gamma * 2 ^ levels →\n        ∀ (dataPhase : ButterflyMode levels → ℝ) (i j phaseMode : ButterflyMode levels),\n          i ≠ j →\n          let scale : ℝ := (2 * (blocks : ℝ)) ^ 3 / (2 : ℝ) ^ (5 * levels)\n          lower * scale ≤ butterflyFrontVariance fit dataPhase i j phaseMode ∧\n          butterflyFrontVariance fit dataPhase i j phaseMode ≤ upper * scale\n",
+    "state": "preparing",
+    "target_digest": "edd2234a1baff84fa51d51d755b7d5336330b5df9522e93a5136ab348c2e6e5b"
+  },
+  "target_id": "proposition"
+}
