@@ -9,5 +9,33 @@
   "harness_revision": "d1b183641e0034958572fd9d11ea0f424bd7d938",
   "repository": "lean4human/L4H-20261211-212939-0C8E-ButterflyFrontPhaseGradientVariance",
   "schema": "mathesis.paper-targets.v1",
-  "targets": {}
+  "targets": {
+    "proposition": {
+      "kind": "open-question",
+      "reading": {
+        "en": {
+          "statement": "Consider the literal single-pass unitary butterfly $U_B$ initialized with independent uniform angles. For distinct output modes $i,j$, use the two-body occupation readout $\\hat n_i\\hat n_j$ and the loss\n$$\nL(\\theta,\\phi;x)=\\langle\\psi(x)\\mid U_B(\\theta,\\phi)^\\dagger \\hat n_i\\hat n_j U_B(\\theta,\\phi)\\mid\\psi(x)\\rangle.\n$$\nLet $\\phi_{1,r}$ be the phase parameter at mode $r$ in the first trainable phase layer, and let the variance be over the full initialization. Does there exist a filling bound $\\gamma>0$, a threshold $N_0$, and constants $c,C>0$ such that for every $n=2^K\\ge N_0$, every admissible even $k$ with $2\\le k\\le\\gamma n$, every data input $x$, every distinct pair $i,j$, and every $r$,\n$$\nc\\,\\frac{k^3}{n^5}\\ \\le\\ \\operatorname{Var}\\!\\left[\\frac{\\partial L}{\\partial\\phi_{1,r}}\\right]\\ \\le\\ C\\,\\frac{k^3}{n^5}\\,?\n$$",
+          "title": "Sharp gradient variance for a single pass of the unitary butterfly",
+          "value": "Determines whether the logarithmic depth butterfly itself attains a uniform sharp variance rate for the defined pair-occupation readouts and front phase derivatives under its native initialization."
+        },
+        "zh": {
+          "statement": "考虑按原文独立均匀初始化的单遍酉蝶形电路 $U_B$。对不同的输出模式 $i,j$，使用两体占据读出 $\\hat n_i\\hat n_j$，损失为\n$$\nL(\\theta,\\phi;x)=\\langle\\psi(x)\\mid U_B(\\theta,\\phi)^\\dagger \\hat n_i\\hat n_j U_B(\\theta,\\phi)\\mid\\psi(x)\\rangle.\n$$\n令 $\\phi_{1,r}$ 为首个可训练相位层在模式 $r$ 上的相位参数，方差取遍整个初始化分布。是否存在填充比例上限 $\\gamma>0$、阈值 $N_0$ 以及常数 $c,C>0$，使得对每个 $n=2^K\\ge N_0$、每个满足 $2\\le k\\le\\gamma n$ 的可制备偶数粒子数 $k$、每个数据输入 $x$、每对不同的 $i,j$ 和每个 $r$，都有\n$$\nc\\,\\frac{k^3}{n^5}\\ \\le\\ \\operatorname{Var}\\!\\left[\\frac{\\partial L}{\\partial\\phi_{1,r}}\\right]\\ \\le\\ C\\,\\frac{k^3}{n^5}\\,?\n$$",
+          "title": "单遍酉蝶形电路的尖锐梯度方差阶",
+          "value": "判定对数深度蝶形电路在自身初始化分布下，原文定义的两体占据读出和首层相位导数是否具有一致的尖锐方差阶。"
+        }
+      },
+      "source": {
+        "authors": [
+          "Iordanis Kerenidis"
+        ],
+        "locator": "Section Eight, concluding paragraph on page Thirty-Three. Section Four, subsection C, Theorem Nineteen and Equation Thirty-Seven on page Sixteen, and the discussion preceding Claim One on page Seventeen.",
+        "path": "README.md",
+        "prior_credit": "Iordanis Kerenidis posed the sharp trainability rate in the concluding paragraph. Theorem Nineteen derives that rate for the literal butterfly under the relative design conjecture, and the discussion on the next page identifies a weaker scalar moment estimate that would suffice.",
+        "revision": "98d791c5d6f370b64a3ed3d368e7a1900c357c04",
+        "sha256": "085483ce1d2a82600e9a1b7cf119beb9820a76a5b6f6727bdb069abd94d18bff"
+      },
+      "state": "preparing",
+      "target_digest": "edd2234a1baff84fa51d51d755b7d5336330b5df9522e93a5136ab348c2e6e5b"
+    }
+  }
 }
